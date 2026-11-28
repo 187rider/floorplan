@@ -170,10 +170,20 @@ const ENGINES = {
     find: () => resolveCli(given('codex') || [...which('codex'), ...codexApp()], ['@openai', 'codex', 'bin', 'codex.js']),
     run: codexRun,
   },
+  antigravity: {
+    name: 'Antigravity CLI', site: 'https://antigravity.google/docs/cli', structured: true,
+    find: () => resolveCli(given('agy') || given('antigravity') || [
+      ...which('agy'),
+      path.join(HOME, '.gemini', 'bin', process.platform === 'win32' ? 'agy.exe' : 'agy'),
+      path.join(HOME, '.local', 'bin', process.platform === 'win32' ? 'agy.exe' : 'agy'),
+    ], []),
+    run: agyRun,
+  },
 };
 // --engine (or FLOORPLAN_ENGINE) decides; otherwise the agent that built the map, then the others in order
 const builtBy = (() => { try { return readJson(path.join(here, 'graph.json')).meta?.agent; } catch { return null; } })();
-const asked = opt('engine', process.env.FLOORPLAN_ENGINE);
+const rawAsked = opt('engine', process.env.FLOORPLAN_ENGINE);
+const asked = rawAsked === 'agy' ? 'antigravity' : rawAsked;
 const isEngine = (k) => typeof k === 'string' && Object.hasOwn(ENGINES, k);
 const want = isEngine(asked) ? asked : isEngine(builtBy) ? builtBy : 'claude';
 let engine = null, cli = null;
@@ -379,6 +389,37 @@ function codexRun(body, mode) {
       }
     },
     lastError: () => error,
+  };
+}
+function describeAgyTool(name, params = {}) {
+  if (name === 'run_command') return describeCommand(params.CommandLine);
+  if (name === 'read_file' || name === 'view_file') return `Reading ${rel(params.Path || params.AbsolutePath)}`;
+  if (name === 'grep_search') return `Searching code for "${params.Query || ''}"`;
+  if (name === 'find_by_name') return `Listing ${params.Pattern || 'files'}`;
+  if (name === 'list_dir') return 'Listing files';
+  return name || 'Working';
+}
+// Antigravity CLI: `agy` in streaming JSON headless mode
+function agyRun(body, mode) {
+  const args = [...cli.args, '--input-format', 'stream-json', '--output-format', 'stream-json',
+    '--json-schema', JSON.stringify(mode.schema), '--disable-slash-commands', '--sandbox'];
+  if (body.session) args.push('--conversation', String(body.session));
+  if (model) args.push('--model', model);
+  const question = String(body.question || '').slice(0, 4000);
+  const prompt = body.session ? question : `${mode.instructions}\n\nThe question:\n${question}`;
+  return {
+    args,
+    input: JSON.stringify({ event: 'user', message: { content: prompt } }) + '\n',
+    onEvent(ev, out) {
+      if (ev.event === 'step_update' && ev.step_update?.step_type === 'tool' && ev.step_update?.state === 'ACTIVE') {
+        const u = ev.step_update;
+        out.progress(describeAgyTool(u.tool_name, u.tool_info?.parameters));
+      }
+      if (ev.event !== 'result') return;
+      const r = ev.result || {};
+      if (r.status && r.status !== 'SUCCESS') out.fail(String(r.error || `Antigravity CLI reported ${r.status}`));
+      else out.answer({ ...parseAnswer({ structured_output: r.structured_output, result: r.response }), session: r.conversation_id });
+    },
   };
 }
 const CLOSED = Symbol('closed'); // the browser went away mid-request
