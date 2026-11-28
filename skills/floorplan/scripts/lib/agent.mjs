@@ -9,6 +9,7 @@ import { isUnattended } from './common.mjs';
 const DETECT = {
   claude: () => false, // the default
   codex: (env) => !!(env.CODEX_THREAD_ID || env.CODEX_SESSION_ID),
+  antigravity: (env) => !!(env.ANTIGRAVITY_LS_ADDRESS || env.ANTIGRAVITY_CSRF_TOKEN),
   none: () => false, // only when asked for, or in unattended mode
 };
 export const AGENTS = Object.keys(DETECT);

@@ -626,6 +626,9 @@ const AGENT_ID = window.FLOORPLAN_SERVER?.engine || window.FLOORPLAN_SERVER?.wan
 const AGENT = AGENT_ID === 'codex'
   ? { id: 'codex', name: 'Codex', app: 'Codex', cli: 'Codex', docs: 'https://developers.openai.com/codex',
       signIn: 'Open the Codex app (or run <code>codex login</code> in a terminal) to sign in, then ask again.' }
+  : AGENT_ID === 'antigravity'
+  ? { id: 'antigravity', name: 'Antigravity', app: 'Antigravity IDE', cli: 'the Claude Code CLI or Codex', docs: 'https://github.com/haydenschmitty/floorplan#install',
+      signIn: 'Sign in to Claude Code CLI or Codex in a terminal, or paste the prompt into Antigravity IDE chat.' }
   : AGENT_ID === 'none'
   ? { id: 'none', name: 'AI', app: 'your AI coding agent', cli: 'the Claude Code CLI or Codex', docs: 'https://github.com/haydenschmitty/floorplan#install',
       signIn: 'Sign in to it in a terminal, then ask again.' }
@@ -1598,7 +1601,7 @@ function renderLegend(view) {
 // "editor", else VS Code. {path} is the file's full path, {line} its line and {column} 1. Both were checked when they
 // were set (editorTemplate in page-safety.mjs); they're checked again here, against the same list of schemes, so text
 // in the page can never make this a script, data or web link.
-const EDITOR_SCHEMES = ['vscode', 'vscode-insiders', 'vscodium', 'cursor', 'windsurf', 'zed', 'idea', 'phpstorm', 'pycharm', 'webstorm', 'goland', 'rubymine', 'clion', 'rider', 'txmt', 'mvim', 'subl'];
+const EDITOR_SCHEMES = ['vscode', 'vscode-insiders', 'vscodium', 'cursor', 'windsurf', 'antigravity', 'zed', 'idea', 'phpstorm', 'pycharm', 'webstorm', 'goland', 'rubymine', 'clion', 'rider', 'txmt', 'mvim', 'subl'];
 const LINK_BREAKERS = ['"', "'", '<', '>', '`', String.fromCharCode(92)];
 const editorLink = (t) => typeof t === 'string' && t.length <= 300 && t.includes('{path}')
   && EDITOR_SCHEMES.includes((/^([a-z][a-z0-9+.-]*):/i.exec(t)?.[1] || '').toLowerCase())

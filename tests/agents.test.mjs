@@ -8,9 +8,11 @@ import { lib, shopApp, run, readGraph, readJson, cleanup } from './helpers.mjs';
 
 const { detectAgent, cliLabel } = await lib('agent.mjs');
 
-test('Codex is recognised by the variables it sets for every command', () => {
+test('Codex and Antigravity are recognised by the variables they set for every command', () => {
   assert.equal(detectAgent({}, { CODEX_THREAD_ID: 'abc' }), 'codex');
   assert.equal(detectAgent({}, { CODEX_SESSION_ID: 'abc' }), 'codex');
+  assert.equal(detectAgent({}, { ANTIGRAVITY_LS_ADDRESS: 'localhost:5387' }), 'antigravity');
+  assert.equal(detectAgent({}, { ANTIGRAVITY_CSRF_TOKEN: 'tok' }), 'antigravity');
   assert.equal(detectAgent({}, {}), 'claude');
   assert.equal(detectAgent({}, { CLAUDECODE: '1' }), 'claude');
 });
